@@ -5,6 +5,11 @@ server:
 spring:
   application:
     name: yu-picture-backend
+  # 开放更大的文件上传体积
+  servlet:
+    multipart:
+      max-file-size: 10MB
+
     # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
