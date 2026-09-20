@@ -21,8 +21,12 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * 文件上传（已废弃） - - 改用 Template 模板方法
+ */
 @Service
 @Slf4j
+@Deprecated
 public class FileManager {  
   
     @Resource
