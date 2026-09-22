@@ -8,7 +8,12 @@ public class UploadPictureResult {
     /**  
      * 图片地址  
      */  
-    private String url;  
+    private String url;
+
+    /**
+     * 压缩图地址
+     */
+    private String thumbnailUrl;
   
     /**  
      * 图片名称  

@@ -2,6 +2,11 @@ server:
   port: 8123
   servlet:
     context-path: /api
+    # cookie 30 天过期
+    session:
+      cookie:
+        max-age: 2592000
+
 spring:
   application:
     name: yu-picture-backend
@@ -10,12 +15,29 @@ spring:
     multipart:
       max-file-size: 10MB
 
-    # 数据库配置
+  # 数据库配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/yu_picture
     username: root
     password: 123456
+
+  # Redis 配置
+  redis:
+    database: 4
+    host: 127.0.0.1
+    port: 6379
+    timeout: 5000   # 过期时间
+
+  # session 配置
+  session:
+    store-type: redis
+    # session 30 天过期
+    timeout: 2592000
+
+  profiles:
+    active: local
+
 mybatis-plus:
   configuration:
     # MyBatis 配置

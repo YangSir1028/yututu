@@ -85,4 +85,10 @@ public interface PictureService extends IService<Picture> {
      */
     Integer uploadPictureByBatch(PictureUploadByBatchRequest pictureUploadByBatchRequest,
                                  User loginUser);
+
+    /**
+     * 删除照片
+     * @param oldPicture
+     */
+    void deletePicture(Picture oldPicture);
 }
