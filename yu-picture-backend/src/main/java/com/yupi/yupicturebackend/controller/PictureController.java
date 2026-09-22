@@ -12,6 +12,7 @@ import com.yupi.yupicturebackend.constant.UserConstant;
 import com.yupi.yupicturebackend.exception.BusinessException;
 import com.yupi.yupicturebackend.exception.ErrorCode;
 import com.yupi.yupicturebackend.exception.ThrowUtils;
+import com.yupi.yupicturebackend.manager.cache.PictureCacheManager;
 import com.yupi.yupicturebackend.model.dto.picture.*;
 import com.yupi.yupicturebackend.model.entity.Picture;
 import com.yupi.yupicturebackend.model.entity.User;
@@ -48,6 +49,10 @@ public class PictureController {
 
     @Resource
     private Cache<String, String> LOCAL_CACHE;
+
+    @Resource
+    private PictureCacheManager pictureCacheManager;
+
 
     /**
      * 删除图片
@@ -171,55 +176,76 @@ public class PictureController {
      * TODO  (模板方法改造本地缓存和 Redis 缓存) 在 Service 层中实现业务
      * 分页获取图片列表（封装类）(Redis缓存)(本地缓存)(多级缓存)(解决了两个缓存问题——缓存血崩和缓存穿透)
      */
+//    @PostMapping("/list/page/vo/cache")
+//    public BaseResponse<Page<PictureVO>> listPictureVOByPageWithCache(@RequestBody PictureQueryRequest pictureQueryRequest,
+//                                                                      HttpServletRequest request) {
+//        long current = pictureQueryRequest.getCurrent();
+//        long size = pictureQueryRequest.getPageSize();
+//        // 限制爬虫
+//        ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+//        // 普通用户默认只能查看已过审的数据
+//        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+//
+//        // 构建缓存 key
+//        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
+//        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
+//        String redisKey = "yupicture:listPictureVOByPage:" + hashKey;
+//        // 构建缓存 key
+//        String cacheKey = "yupicture:listPictureVOByPage:" + hashKey;
+//
+//        // 1. 查询本地缓存（Caffeine）
+//        String cachedValue = LOCAL_CACHE.getIfPresent(cacheKey);
+//        if (cachedValue != null) {
+//            Page<PictureVO> cachedPage = JSONUtil.toBean(cachedValue, Page.class);
+//            return ResultUtils.success(cachedPage);
+//        }
+//
+//        // 2. 查询分布式缓存（Redis）
+//        ValueOperations<String, String> valueOps = stringRedisTemplate.opsForValue();
+//        cachedValue = valueOps.get(cacheKey);
+//        if (cachedValue != null) {
+//            // 如果命中 Redis，存入本地缓存并返回
+//            LOCAL_CACHE.put(cacheKey, cachedValue);
+//            Page<PictureVO> cachedPage = JSONUtil.toBean(cachedValue, Page.class);
+//            return ResultUtils.success(cachedPage);
+//        }
+//
+//        // 3. 查询数据库
+//        Page<Picture> picturePage = pictureService.page(new Page<>(current, size),
+//                pictureService.getQueryWrapper(pictureQueryRequest));
+//        Page<PictureVO> pictureVOPage = pictureService.getPictureVOPage(picturePage, request);
+//
+//        // 4. 更新缓存
+//        String cacheValue = JSONUtil.toJsonStr(pictureVOPage);
+//        // 更新本地缓存
+//        LOCAL_CACHE.put(cacheKey, cacheValue);
+//        // 更新 Redis 缓存，设置过期时间为 5 分钟
+//        valueOps.set(cacheKey, cacheValue, 5, TimeUnit.MINUTES);
+//        // 返回结果
+//        return ResultUtils.success(pictureVOPage);
+//    }
+
+
+    /**
+     *  模板方法实现多级缓存
+     * 分页获取图片列表（封装类）(Redis缓存)(本地缓存)(多级缓存)(解决了两个缓存问题——缓存血崩和缓存穿透)
+     */
     @PostMapping("/list/page/vo/cache")
-    public BaseResponse<Page<PictureVO>> listPictureVOByPageWithCache(@RequestBody PictureQueryRequest pictureQueryRequest,
-                                                                      HttpServletRequest request) {
-        long current = pictureQueryRequest.getCurrent();
-        long size = pictureQueryRequest.getPageSize();
-        // 限制爬虫
-        ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
-        // 普通用户默认只能查看已过审的数据
-        pictureQueryRequest.setReviewStatus(PictureReviewStatusEnum.PASS.getValue());
+    public BaseResponse<Page<PictureVO>> listPictureVOByPageWithCache(
+            @RequestBody PictureQueryRequest pictureQueryRequest,
+            HttpServletRequest request) {
 
-        // 构建缓存 key
-        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
-        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
-        String redisKey = "yupicture:listPictureVOByPage:" + hashKey;
-        // 构建缓存 key
-        String cacheKey = "yupicture:listPictureVOByPage:" + hashKey;
-
-        // 1. 查询本地缓存（Caffeine）
-        String cachedValue = LOCAL_CACHE.getIfPresent(cacheKey);
-        if (cachedValue != null) {
-            Page<PictureVO> cachedPage = JSONUtil.toBean(cachedValue, Page.class);
-            return ResultUtils.success(cachedPage);
-        }
-
-        // 2. 查询分布式缓存（Redis）
-        ValueOperations<String, String> valueOps = stringRedisTemplate.opsForValue();
-        cachedValue = valueOps.get(cacheKey);
-        if (cachedValue != null) {
-            // 如果命中 Redis，存入本地缓存并返回
-            LOCAL_CACHE.put(cacheKey, cachedValue);
-            Page<PictureVO> cachedPage = JSONUtil.toBean(cachedValue, Page.class);
-            return ResultUtils.success(cachedPage);
-        }
-
-        // 3. 查询数据库
-        Page<Picture> picturePage = pictureService.page(new Page<>(current, size),
-                pictureService.getQueryWrapper(pictureQueryRequest));
-        Page<PictureVO> pictureVOPage = pictureService.getPictureVOPage(picturePage, request);
-
-        // 4. 更新缓存
-        String cacheValue = JSONUtil.toJsonStr(pictureVOPage);
-        // 更新本地缓存
-        LOCAL_CACHE.put(cacheKey, cacheValue);
-        // 更新 Redis 缓存，设置过期时间为 5 分钟
-        valueOps.set(cacheKey, cacheValue, 5, TimeUnit.MINUTES);
-        // 返回结果
-        return ResultUtils.success(pictureVOPage);
+        pictureQueryRequest.setReviewStatus(
+                PictureReviewStatusEnum.PASS.getValue()
+        );
+        Page<PictureVO> result =
+                pictureCacheManager
+                        .getPicturePage(
+                                pictureQueryRequest,
+                                request
+                        );
+        return ResultUtils.success(result);
     }
-
 
     /**
      * 编辑图片（给用户使用）
