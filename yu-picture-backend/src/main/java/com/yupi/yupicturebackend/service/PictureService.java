@@ -10,6 +10,7 @@ import com.yupi.yupicturebackend.model.entity.Picture;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.yupi.yupicturebackend.model.entity.User;
 import com.yupi.yupicturebackend.model.vo.PictureVO;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
@@ -91,4 +92,16 @@ public interface PictureService extends IService<Picture> {
      * @param oldPicture
      */
     void deletePicture(Picture oldPicture);
+
+    void deletePicture(long pictureId, User loginUser);
+
+    @Async
+    void clearPictureFile(Picture oldPicture);
+
+    /**
+     * 校验空间图片的权限
+     * @param loginUser
+     * @param picture
+     */
+    void checkPictureAuth(User loginUser, Picture picture);
 }

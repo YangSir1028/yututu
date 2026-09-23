@@ -20,79 +20,48 @@ public class PictureCacheManager
     @Resource
     private PictureService pictureService;
 
-
+    // 查询条件
     private PictureQueryRequest pictureQueryRequest;
 
+    // 当前请求的对象
     private HttpServletRequest request;
 
-
-
-    public Page<PictureVO> getPicturePage(
-            PictureQueryRequest pictureQueryRequest,
-            HttpServletRequest request
-    ){
+    public Page<PictureVO> getPicturePage(PictureQueryRequest pictureQueryRequest, HttpServletRequest request){
 
         this.pictureQueryRequest = pictureQueryRequest;
         this.request = request;
-
-
-        String queryCondition =
-                JSONUtil.toJsonStr(pictureQueryRequest);
-
-
-        String hashKey =
-                DigestUtils.md5DigestAsHex(
-                        queryCondition.getBytes()
-                );
-
-
-        String cacheKey =
-                "yupicture:listPictureVOByPage:"
-                        + hashKey;
-
-
+        // 根据查询条件获取唯一的key
+        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
+        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
+        String cacheKey = "yupicture:listPictureVOByPage:" + hashKey;
+        // 调用模板方法执行缓存流程
         return execute(cacheKey);
     }
 
-
-
+    /**
+     * 缓存未命中，处理数据库
+     * @return
+     */
     @Override
     protected Page<PictureVO> queryData() {
-
-
-        Page<Picture> picturePage =
-                pictureService.page(
-                        new Page<>(
-                                pictureQueryRequest.getCurrent(),
-                                pictureQueryRequest.getPageSize()
-                        ),
-                        pictureService
-                                .getQueryWrapper(
-                                        pictureQueryRequest
-                                )
-                );
-
-
-        return pictureService
-                .getPictureVOPage(
-                        picturePage,
-                        request
-                );
+        Page<Picture> picturePage = pictureService.page(
+                        new Page<>(pictureQueryRequest.getCurrent(), pictureQueryRequest.getPageSize()),
+                        pictureService.getQueryWrapper(pictureQueryRequest));
+        return pictureService.getPictureVOPage(picturePage, request);
     }
 
-
-
+    /**
+     *
+     * @param data
+     * @return
+     */
     @Override
     protected String serialize(Page<PictureVO> data) {
-
         return JSONUtil.toJsonStr(data);
     }
 
-
-
     @Override
     protected Page<PictureVO> deserialize(String value) {
-
         return JSONUtil.toBean(
                 value,
                 Page.class

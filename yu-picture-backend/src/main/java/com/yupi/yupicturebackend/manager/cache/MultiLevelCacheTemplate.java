@@ -25,16 +25,13 @@ public abstract class MultiLevelCacheTemplate<T> {
     @Resource
     private StringRedisTemplate stringRedisTemplate;
 
-
-
     /**
      * 实现多级缓存的模板方法
      */
     public T execute(String cacheKey) {
-
-
         // 1. 查询本地缓存
         String cacheValue = localCache.getIfPresent(cacheKey);
+        // 1.1 如果存在，直接返回，否则查询 Redis 缓存
         if (cacheValue != null) {
             return deserialize(cacheValue);
         }

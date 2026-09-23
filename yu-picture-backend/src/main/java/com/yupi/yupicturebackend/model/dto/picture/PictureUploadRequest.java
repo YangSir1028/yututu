@@ -13,6 +13,11 @@ public class PictureUploadRequest implements Serializable {
     private Long id;
 
     /**
+     * 空间 id（用于修改）
+     */
+    private Long spaceId;
+
+    /**
      * 文件地址
      */
     private String fileUrl;
