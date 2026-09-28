@@ -1,0 +1,70 @@
+package com.yupi.yupicturebackend.manager.cache;
+
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yupi.yupicturebackend.model.dto.picture.PictureQueryRequest;
+import com.yupi.yupicturebackend.model.entity.Picture;
+import com.yupi.yupicturebackend.model.vo.PictureVO;
+import com.yupi.yupicturebackend.service.PictureService;
+import org.springframework.stereotype.Service;
+import org.springframework.util.DigestUtils;
+
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
+
+@Service
+public class PictureCacheManager
+        extends MultiLevelCacheTemplate<Page<PictureVO>> {
+
+
+    @Resource
+    private PictureService pictureService;
+
+    // 查询条件
+    private PictureQueryRequest pictureQueryRequest;
+
+    // 当前请求的对象
+    private HttpServletRequest request;
+
+    public Page<PictureVO> getPicturePage(PictureQueryRequest pictureQueryRequest, HttpServletRequest request){
+
+        this.pictureQueryRequest = pictureQueryRequest;
+        this.request = request;
+        // 根据查询条件获取唯一的key
+        String queryCondition = JSONUtil.toJsonStr(pictureQueryRequest);
+        String hashKey = DigestUtils.md5DigestAsHex(queryCondition.getBytes());
+        String cacheKey = "yupicture:listPictureVOByPage:" + hashKey;
+        // 调用模板方法执行缓存流程
+        return execute(cacheKey);
+    }
+
+    /**
+     * 缓存未命中，处理数据库
+     * @return
+     */
+    @Override
+    protected Page<PictureVO> queryData() {
+        Page<Picture> picturePage = pictureService.page(
+                        new Page<>(pictureQueryRequest.getCurrent(), pictureQueryRequest.getPageSize()),
+                        pictureService.getQueryWrapper(pictureQueryRequest));
+        return pictureService.getPictureVOPage(picturePage, request);
+    }
+
+    /**
+     *
+     * @param data
+     * @return
+     */
+    @Override
+    protected String serialize(Page<PictureVO> data) {
+        return JSONUtil.toJsonStr(data);
+    }
+
+    @Override
+    protected Page<PictureVO> deserialize(String value) {
+        return JSONUtil.toBean(
+                value,
+                Page.class
+        );
+    }
+}
